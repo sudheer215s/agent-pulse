@@ -19,5 +19,5 @@ jobs:
 
       - name: Fire warmup ping
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.CLAUDE_TOKEN }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_TOKEN }}
         run: claude -p "hi" --model haiku --no-session-persistence

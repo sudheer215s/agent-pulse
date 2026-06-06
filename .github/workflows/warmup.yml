@@ -19,5 +19,5 @@ jobs:
 
       - name: Fire warmup ping
         env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_TOKEN }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_AUTH_TOKEN }}
         run: claude -p "hi" --model claude-haiku-4-5 

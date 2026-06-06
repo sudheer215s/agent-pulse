@@ -1,0 +1,24 @@
+name: Claude Warmup
+
+on:
+  schedule:
+    # Times in UTC — adjust these to match your timezone offset
+    # IST = UTC+5:30 | PST = UTC-8 | EST = UTC-5
+    - cron: '30 0 * * *'   # 06:00 IST
+    - cron: '30 5 * * *'   # 11:00 IST
+    - cron: '30 10 * * *'  # 16:00 IST
+    - cron: '30 15 * * *'  # 21:00 IST
+    - cron: '30 20 * * *'  # 02:00 IST (next day)
+  workflow_dispatch: # lets you trigger manually from GitHub UI
+
+jobs:
+  warmup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Fire warmup ping
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.CLAUDE_TOKEN }}
+        run: claude -p "hi" --model haiku

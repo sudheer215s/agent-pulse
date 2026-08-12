@@ -10,21 +10,26 @@
         <key>PATH</key>
         <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
         <key>HOME</key>
-        <string>/Users/<user></string>
+        <string>__HOME__</string>
+        <key>CLAUDE_WARMUP_HOME</key>
+        <string>__HOME__</string>
+        <key>CLAUDE_WARMUP_DIR</key>
+        <string>__HOME__/.claude-warmup</string>
+        <key>CLAUDE_WARMUP_USER</key>
+        <string>__USER__</string>
     </dict>
 
     <!-- Critical: without this, launchd cwd is / and Claude treats root as project → TCC prompts -->
     <key>WorkingDirectory</key>
-    <string>/Users/<user>/.claude-warmup/workspace</string>
+    <string>__HOME__/.claude-warmup/workspace</string>
 
     <key>ProgramArguments</key>
     <array>
         <string>/bin/bash</string>
-        <string>/Users/<user>/.claude-warmup/warmup.sh</string>
+        <string>__HOME__/.claude-warmup/warmup.sh</string>
         <string>scheduled</string>
     </array>
 
-    <!-- Primary daily slots -->
     <key>StartCalendarInterval</key>
     <array>
         <dict><key>Hour</key><integer>8</integer><key>Minute</key><integer>54</integer></dict>
@@ -33,7 +38,6 @@
         <dict><key>Hour</key><integer>0</integer><key>Minute</key><integer>12</integer></dict>
     </array>
 
-    <!-- Full retry chain can approach ~1h -->
     <key>TimeOut</key>
     <integer>7200</integer>
 

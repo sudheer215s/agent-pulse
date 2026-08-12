@@ -1,6 +1,6 @@
 # Claude Warmup — architecture
 
-**Project:** `/Users/<user>/Dev/Products/v2/claude-warmup`  
+**Project:** `$HOME/Dev/Products/v2/claude-warmup`  
 **Live runtime:** `~/.claude-warmup/`  
 **Updated:** 2026-08-12
 

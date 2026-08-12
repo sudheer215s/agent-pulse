@@ -83,7 +83,7 @@ In both:
 
 ```xml
 <key>WorkingDirectory</key>
-<string>/Users/<user>/.claude-warmup/workspace</string>
+<string>$HOME/.claude-warmup/workspace</string>
 ```
 
 ### 4. Verified

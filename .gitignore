@@ -6,3 +6,7 @@ last-status
 last-success
 last-catchup-start
 last-wake-schedule
+
+# machine-specific rendered plists (never commit)
+launchd/*.plist
+**/generated/

@@ -10,25 +10,29 @@
         <key>PATH</key>
         <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
         <key>HOME</key>
-        <string>/Users/<user></string>
+        <string>__HOME__</string>
+        <key>CLAUDE_WARMUP_HOME</key>
+        <string>__HOME__</string>
+        <key>CLAUDE_WARMUP_DIR</key>
+        <string>__HOME__/.claude-warmup</string>
+        <key>CLAUDE_WARMUP_USER</key>
+        <string>__USER__</string>
     </dict>
 
     <!-- Critical: without this, launchd cwd is / and Claude treats root as project → TCC prompts -->
     <key>WorkingDirectory</key>
-    <string>/Users/<user>/.claude-warmup/workspace</string>
+    <string>__HOME__/.claude-warmup/workspace</string>
 
     <key>ProgramArguments</key>
     <array>
         <string>/bin/bash</string>
-        <string>/Users/<user>/.claude-warmup/warmup.sh</string>
+        <string>__HOME__/.claude-warmup/warmup.sh</string>
         <string>catchup</string>
     </array>
 
-    <!-- On login / agent load: cover missed overnight / asleep slots -->
     <key>RunAtLoad</key>
     <true/>
 
-    <!-- Periodic check (~wake coverage): every 30 min, only runs if last SUCCESS > 8h -->
     <key>StartInterval</key>
     <integer>1800</integer>
 

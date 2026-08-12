@@ -8,43 +8,52 @@ Keeps Claude Code reachable with scheduled lightweight pings, retries, catch-up,
 | **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** | Full system design |
 | **[docs/PERMISSION-PROMPTS.md](./docs/PERMISSION-PROMPTS.md)** | Why macOS access prompts happened + fix |
 
+Machine-specific paths are **not** stored in git. Install renders them for the current user.
+
 ---
 
-## Live install paths (this machine)
+## Quick install
+
+```bash
+git clone <this-repo> claude-warmup
+cd claude-warmup
+./scripts/install.sh
+
+# Optional: wake Mac from sleep before each slot (needs admin once)
+sudo ./scripts/install-wakes-daemon.sh
+# or: sudo ~/.claude-warmup/install-wakes-daemon.sh
+```
+
+## Live runtime (after install)
 
 | Role | Path |
 |------|------|
 | Runtime home | `~/.claude-warmup/` |
 | Main script | `~/.claude-warmup/warmup.sh` |
-| **Claude sandbox (cwd)** | `~/.claude-warmup/workspace/` |
-| Wake scheduler | `~/.claude-warmup/schedule-wakes.sh` |
-| Daily daemon installer | `~/.claude-warmup/install-wakes-daemon.sh` |
+| Claude sandbox (cwd) | `~/.claude-warmup/workspace/` |
+| Generated plists | `~/.claude-warmup/generated/` (local only) |
 | User agents | `~/Library/LaunchAgents/com.claude.warmup*.plist` |
 | System wake daemon | `/Library/LaunchDaemons/com.claude.warmup.wakes.plist` |
 
-This repo is the **project copy** under:
-
-`/Users/<user>/Dev/Products/v2/claude-warmup`
-
 ---
 
-## Layout
+## Layout (repo)
 
 ```
 scripts/
-  warmup.sh                      # ping + retries + catchup + safe resleep
-  schedule-wakes.sh              # pmset wake times (needs root)
-  install-wakes-daemon.sh        # install daily root LaunchDaemon
-  workspace-template/CLAUDE.md   # template for isolated Claude cwd
+  install.sh                 # install for current user (renders plists)
+  install-wakes-daemon.sh    # root daily wake scheduler
+  warmup.sh
+  schedule-wakes.sh
+  lib.sh                     # path/user resolution (no hardcodes)
+  workspace-template/CLAUDE.md
 launchd/
-  com.claude.warmup.plist              # daily slots (+ WorkingDirectory)
-  com.claude.warmup.catchup.plist      # login + every 30m
-  com.claude.warmup.wakes.plist        # root daemon definition
-  com.claude.warmup.wakes.system.plist # installed system copy (if present)
+  templates/*.plist.template # __HOME__ / __USER__ placeholders
+  README.md
 docs/
   ARCHITECTURE.md
   PERMISSION-PROMPTS.md
-  article-claude-warmup.md
+  INDEX.md
 MEMORY.md
 README.md
 ```
@@ -55,55 +64,26 @@ README.md
 
 | Time | What |
 |------|------|
-| 08:52 / 13:58 / 19:04 / 00:10 | Mac wakes (pmset, T−2 min) |
+| 08:52 / 13:58 / 19:04 / 00:10 | Mac wakes (pmset, T−2 min) if daemon installed |
 | 08:54 / 14:00 / 19:06 / 00:12 | Warmup ping slots |
 | 07:00 daily | Refresh 3-day wake window (root daemon) |
 | Login + every 30m | Catch-up if last SUCCESS older than 8h |
 
-Retries per slot: immediate → **5m → 15m → 30m**. Final failure: macOS notification.
+Retries: immediate → **5m → 15m → 30m**. Final failure: macOS notification.
 
 ---
 
-## Critical: permission prompts
+## Privacy / no personal paths in git
 
-If you see prompts for **Application Data / cloud volumes / disks**:
-
-- **Cause:** Claude was started with cwd **`/`** (launchd default) → project `~/.claude/projects/-`
-- **Fix:** Always use sandbox cwd `~/.claude-warmup/workspace` + LaunchAgent `WorkingDirectory`
-- **Do not** need to move scripts out of home for this
-
-Details: [docs/PERMISSION-PROMPTS.md](./docs/PERMISSION-PROMPTS.md)
+- Scripts use `$HOME`, `SUDO_USER`, console user, or env vars (`CLAUDE_WARMUP_HOME`, `CLAUDE_WARMUP_DIR`, `CLAUDE_WARMUP_USER`).
+- launchd plists are **templates**; real absolute paths are generated at install time only.
+- Do not commit `~/.claude-warmup/` or `launchd/*.plist` rendered files.
 
 ---
 
-## Deploy / re-install on this Mac
+## Permission prompts
 
-```bash
-cd /Users/<user>/Dev/Products/v2/claude-warmup
-
-# 1) Runtime scripts + sandbox
-mkdir -p ~/.claude-warmup/workspace
-cp -p scripts/warmup.sh scripts/schedule-wakes.sh scripts/install-wakes-daemon.sh \
-      launchd/com.claude.warmup.wakes.plist ~/.claude-warmup/
-cp -p scripts/workspace-template/CLAUDE.md ~/.claude-warmup/workspace/CLAUDE.md
-chmod +x ~/.claude-warmup/*.sh
-
-# 2) User LaunchAgents (scheduled + catchup; includes WorkingDirectory)
-cp -p launchd/com.claude.warmup.plist launchd/com.claude.warmup.catchup.plist \
-      ~/Library/LaunchAgents/
-launchctl bootout gui/$(id -u)/com.claude.warmup 2>/dev/null || true
-launchctl bootout gui/$(id -u)/com.claude.warmup.catchup 2>/dev/null || true
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.claude.warmup.plist
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.claude.warmup.catchup.plist
-
-# 3) Root wake daemon (password once)
-sudo ~/.claude-warmup/install-wakes-daemon.sh
-
-# 4) Manual test
-~/.claude-warmup/warmup.sh manual
-pmset -g sched
-ls -lt ~/.claude/projects | head   # expect ...claude-warmup-workspace, not only "-"
-```
+If you see Application Data / cloud volume prompts: Claude was started with cwd `/`. Install sets `WorkingDirectory` to `~/.claude-warmup/workspace`. See [docs/PERMISSION-PROMPTS.md](./docs/PERMISSION-PROMPTS.md).
 
 ---
 
@@ -114,4 +94,5 @@ cat ~/.claude-warmup/last-status
 tail -40 ~/.claude-warmup/warmup.log
 launchctl list | grep warmup
 pmset -g sched
+~/.claude-warmup/warmup.sh manual
 ```

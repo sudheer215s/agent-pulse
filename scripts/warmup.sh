@@ -25,9 +25,17 @@ set -u
 
 # launchd gives a minimal PATH; ensure Homebrew + system tools are visible
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-export HOME="${HOME:-/Users/<user>}"
 
-DIR="$HOME/.claude-warmup"
+# Resolve HOME without hardcoding a username (launchd usually sets HOME).
+if [[ -z "${HOME:-}" || "$HOME" == "/var/root" || "$HOME" == "/" ]]; then
+  if [[ -n "${CLAUDE_WARMUP_HOME:-}" ]]; then
+    export HOME="$CLAUDE_WARMUP_HOME"
+  else
+    export HOME="$(eval echo "~$(id -un)")"
+  fi
+fi
+
+DIR="${CLAUDE_WARMUP_DIR:-$HOME/.claude-warmup}"
 # Isolated CWD for Claude so it never treats / or ~ as the project root.
 # (launchd default cwd is / → macOS prompts for App Data, iCloud, volumes, etc.)
 WORKSPACE="$DIR/workspace"
@@ -35,8 +43,8 @@ LOG="$DIR/warmup.log"
 STATUS="$DIR/last-status"
 LAST_SUCCESS="$DIR/last-success"
 LOCK="$DIR/warmup.lock"
-CLAUDE="/opt/homebrew/bin/claude"
-MODEL="claude-haiku-4-5"
+CLAUDE="${CLAUDE_BIN:-/opt/homebrew/bin/claude}"
+MODEL="${CLAUDE_WARMUP_MODEL:-claude-haiku-4-5}"
 ATTEMPT_TIMEOUT_SEC=120
 
 # Backoff before each retry (seconds): 5m, 15m, 30m
@@ -49,12 +57,10 @@ CATCHUP_MIN_INTERVAL_SEC=3600       # don't start another catch-up within 1h
 CATCHUP_STAMP="$DIR/last-catchup-start"
 
 # Safe re-sleep after a real slot (scheduled/catchup only — never manual).
-# Only sleeps if: display is off AND HID idle >= N seconds, continuously
-# observed without user activity. Aborts immediately if you use the Mac.
 RESLEEP_ENABLED=1
-RESLEEP_MIN_IDLE_SEC=60             # require this many idle seconds
-RESLEEP_MAX_WAIT_SEC=180            # give up waiting after this (let natural sleep win)
-RESLEEP_POLL_SEC=10                 # how often to re-check
+RESLEEP_MIN_IDLE_SEC=60
+RESLEEP_MAX_WAIT_SEC=180
+RESLEEP_POLL_SEC=10
 
 MESSAGES=(
   "Hi! How are you doing today?"
@@ -112,7 +118,6 @@ alert_failure() {
   /usr/bin/osascript -e "display notification \"${msg//\"/\\\"}\" with title \"Claude warmup\" sound name \"Basso\"" 2>/dev/null || true
 }
 
-# Prevent idle sleep for this process tree while a slot is active (soft contract).
 CAFF_PID=""
 USE_MKDIR_LOCK=0
 
@@ -134,9 +139,6 @@ stop_caffeinate() {
   fi
 }
 
-# --- safe re-sleep helpers ---------------------------------------------------
-
-# Seconds since last keyboard/mouse/trackpad activity (0 if unknown).
 hid_idle_seconds() {
   local ns
   ns=$(ioreg -c IOHIDSystem 2>/dev/null \
@@ -148,31 +150,20 @@ hid_idle_seconds() {
   echo $((ns / 1000000000))
 }
 
-# True (0) only if the built-in/active display looks off.
-# On Apple Silicon, IODisplayWrangler no longer exposes a reliable power key;
-# powerd's "Prevent sleep while display is on" is the practical signal.
 display_is_asleep() {
   local asserts state
 
   asserts=$(pmset -g assertions 2>/dev/null || true)
 
-  # If powerd says the display is on, refuse forced sleep.
   if printf '%s' "$asserts" | grep -Fq 'Prevent sleep while display is on'; then
     return 1
   fi
 
-  # Extra belt: PreventUserIdleDisplaySleep held by apps often means a screen session.
   if printf '%s' "$asserts" | awk '/^[[:space:]]*PreventUserIdleDisplaySleep[[:space:]]/ { print $2; exit }' \
     | grep -q 1; then
     return 1
   fi
 
-  # Optional: older macOS may still expose CurrentPowerState on some nodes.
-  state=$(ioreg -l 2>/dev/null \
-    | awk -F'CurrentPowerState"=' '/IODisplayWrangler/ { next } /IOPowerManagement/ && /CurrentPowerState/ {
-        # fall through — too noisy; skip bulk parse
-      }' )
-  # Prefer a tight grep of MobileFramebuffer if present (0 = off).
   state=$(ioreg -r -c IOMobileFramebuffer 2>/dev/null \
     | tr ',' '\n' \
     | awk -F'=' '/CurrentPowerState/ { gsub(/[^0-9]/, "", $2); print $2; exit }')
@@ -180,11 +171,9 @@ display_is_asleep() {
     return 1
   fi
 
-  # No "display on" signals → treat as asleep/off for resleep purposes.
   return 0
 }
 
-# True if pmset reports UserIsActive assertion set.
 user_is_active() {
   local v
   v=$(pmset -g assertions 2>/dev/null \
@@ -192,8 +181,6 @@ user_is_active() {
   [[ "${v:-0}" == "1" ]]
 }
 
-# True only for *hard* system-sleep blocks (not normal idle-sleep noise like
-# sharingd/Handoff, which would otherwise block re-sleep forever).
 hard_system_sleep_blockers() {
   pmset -g assertions 2>/dev/null \
     | awk '
@@ -203,24 +190,20 @@ hard_system_sleep_blockers() {
     ' | grep -q .
 }
 
-# After a scheduled/catchup slot: if the machine looks unused, put it back to sleep.
-# Never forced if you are at the keyboard or the display is on.
 maybe_resleep_after_slot() {
   local trigger="$1"
-  local waited=0 idle disp_ok
+  local waited=0 idle
 
   if [[ "${RESLEEP_ENABLED}" -ne 1 ]]; then
     log "resleep skip: disabled"
     return 0
   fi
 
-  # Manual runs mean a human is driving — never yank the machine to sleep.
   if [[ "$trigger" == "manual" ]]; then
     log "resleep skip: trigger=manual"
     return 0
   fi
 
-  # Ensure our own wake lock is gone before judging idle.
   stop_caffeinate
 
   log "resleep watch: need display_off + idle>=${RESLEEP_MIN_IDLE_SEC}s (max_wait=${RESLEEP_MAX_WAIT_SEC}s)"
@@ -234,7 +217,6 @@ maybe_resleep_after_slot() {
     fi
 
     if (( idle < RESLEEP_MIN_IDLE_SEC / 2 )) && (( waited > 0 )); then
-      # Sudden activity reset — human is here
       if (( idle < 5 )); then
         log "resleep abort: recent input (idle_sec=${idle})"
         return 0
@@ -256,7 +238,6 @@ maybe_resleep_after_slot() {
       if /usr/bin/pmset sleepnow 2>>"$LOG"; then
         log "resleep issued sleepnow"
       else
-        # May need privileges on some builds; natural idle sleep still applies.
         log "resleep sleepnow failed (natural sleep still applies)"
       fi
       return 0
@@ -274,7 +255,6 @@ release_lock() {
   if [[ "${USE_MKDIR_LOCK}" -eq 1 ]]; then
     rm -rf "$LOCK.d"
   fi
-  # flock path: fd 9 closes on process exit automatically
 }
 
 cleanup_all() {
@@ -282,7 +262,6 @@ cleanup_all() {
   release_lock
 }
 
-# Single-flight lock: only one warmup slot at a time.
 acquire_lock() {
   local trigger="$1"
   exec 9>"$LOCK"
@@ -294,9 +273,6 @@ acquire_lock() {
   return 0
 }
 
-# Run claude with wall-clock timeout; write stdout+stderr to outfile.
-# Polling loop (no background watcher) so callers never hang waiting on jobs.
-# Sets global RUN_RC to process exit code, or 124 on timeout.
 run_claude_timeout() {
   local secs="$1"
   local outfile="$2"
@@ -379,13 +355,12 @@ classify_failure() {
   echo "unknown"
 }
 
-# Result of last attempt_ping (avoid command-substitution hangs).
 ATTEMPT_REASON="not_attempted"
 
 attempt_ping() {
   local attempt_num="$1"
   local msg="$2"
-  local out rc reason outfile
+  local out rc reason outfile oldpwd
 
   ATTEMPT_REASON="not_attempted"
   log "ATTEMPT ${attempt_num}/${MAX_ATTEMPTS} starting..."
@@ -398,11 +373,7 @@ attempt_ping() {
 
   outfile=$(mktemp "$DIR/attempt.XXXXXX")
   RUN_RC=1
-  # Always run Claude from WORKSPACE (not /). dontAsk avoids interactive
-  # permission popups for a one-shot chat ping that needs no tools.
-  # Do not use a subshell here — RUN_RC must stay in this shell.
   mkdir -p "$WORKSPACE"
-  local oldpwd
   oldpwd=$PWD
   cd "$WORKSPACE" || {
     ATTEMPT_REASON="workspace_missing"
@@ -467,7 +438,7 @@ run_slot() {
 
   log "==== SLOT START trigger=${trigger} ===="
   log "Message: ${msg}"
-  log "Policy: retries=3 backoff=5m/15m/30m catchup_max_age=8h soft_awake=caffeinate"
+  log "Policy: retries=3 backoff=5m/15m/30m catchup_max_age=8h soft_awake=caffeinate workspace=${WORKSPACE}"
 
   start_caffeinate
 
@@ -515,7 +486,7 @@ trim_log() {
 }
 
 # --- main ---
-mkdir -p "$DIR"
+mkdir -p "$DIR" "$WORKSPACE"
 TRIGGER="${1:-scheduled}"
 
 case "$TRIGGER" in
@@ -526,7 +497,6 @@ case "$TRIGGER" in
     ;;
 esac
 
-# Prefer flock if present; else portable mkdir lock (typical on macOS).
 if command -v flock >/dev/null 2>&1; then
   if ! acquire_lock "$TRIGGER"; then
     exit 0
@@ -564,13 +534,10 @@ fi
 
 run_slot "$TRIGGER"
 
-# Wake schedule is owned by root LaunchDaemon (daily 07:00 + boot).
-# Best-effort refresh here only if we can already run as root (normally skip).
 if [[ "$(id -u)" -eq 0 && -x "$DIR/schedule-wakes.sh" ]]; then
   /bin/bash "$DIR/schedule-wakes.sh" >>"$LOG" 2>&1 || true
 fi
 
-# Safe re-sleep: only if display off + idle long enough (never on manual).
 maybe_resleep_after_slot "$TRIGGER"
 
 trim_log

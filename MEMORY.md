@@ -1,8 +1,8 @@
 # Project Memory — agent-pulse
 
-**Product name:** `agent-pulse` (repo / brand). Runtime folder still `~/.claude-warmup` until Plan B renames it.  
-**Workspace (clone location varies):** this git repo  
-**Live runtime:** `~/.claude-warmup/` (machine-local; not in git)  
+**Product name:** `agent-pulse` (repo / brand).  
+**Local project path:** `~/Dev/Products/v2/agent-pulse`  
+**Live runtime:** `~/.claude-warmup/` until Plan B migrates to `~/.agent-pulse` (machine-local; not in git)  
 **Purpose:** Keep AI coding agents (Claude Code first) warm with reliable pings. Prefer **no silent failure**.  
 **Updated:** 2026-08-12 (public rename + path scrub)
 

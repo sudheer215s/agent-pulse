@@ -1,7 +1,7 @@
 # Claude Warmup — architecture
 
-**Project:** `$HOME/Dev/Products/v2/claude-warmup`  
-**Live runtime:** `~/.claude-warmup/`  
+**Project (git):** `$HOME/Dev/Products/v2/agent-pulse` (repo: agent-pulse)  
+**Live runtime:** `~/.claude-warmup/` (migrates to `~/.agent-pulse` in Plan B)  
 **Updated:** 2026-08-12
 
 ---
@@ -16,7 +16,7 @@ Keep Claude Code reachable with lightweight scheduled pings. Prefer **no silent 
 
 | Layer | Path | Role |
 |-------|------|------|
-| Project (git / source) | `Dev/Products/v2/claude-warmup` | Scripts, launchd plists, docs, MEMORY |
+| Project (git / source) | `Dev/Products/v2/agent-pulse` | Scripts, launchd plists, docs, MEMORY |
 | Runtime (live) | `~/.claude-warmup/` | What launchd executes daily |
 
 Deploy = copy project → runtime (see README). Editing only the project does not change live behavior until redeployed.

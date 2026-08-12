@@ -1,6 +1,8 @@
-# Claude Warmup
+# agent-pulse
 
-Keeps Claude Code reachable with scheduled lightweight pings, retries, catch-up, sleep wakes, and safe re-sleep.
+**Keep AI coding agents warm and reachable** — scheduled lightweight pings with retries, catch-up, sleep wakes, and safe re-sleep.
+
+> Formerly *claude-warmup*. Local first (macOS + Claude Code); designed as a small installable keep-alive product (**agent-pulse**).
 
 | Doc | Purpose |
 |-----|---------|

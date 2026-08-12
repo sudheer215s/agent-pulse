@@ -1,9 +1,10 @@
-# Project Memory — claude-warmup
+# Project Memory — agent-pulse
 
+**Product name:** `agent-pulse` (repo / brand). Runtime folder still `~/.claude-warmup` until Plan B renames it.  
 **Workspace (clone location varies):** this git repo  
 **Live runtime:** `~/.claude-warmup/` (machine-local; not in git)  
-**Purpose:** Keep Claude Code warm with reliable pings. Prefer **no silent failure**.  
-**Updated:** 2026-08-12 (path scrub: no hardcoded usernames in source)
+**Purpose:** Keep AI coding agents (Claude Code first) warm with reliable pings. Prefer **no silent failure**.  
+**Updated:** 2026-08-12 (public rename + path scrub)
 
 ---
 

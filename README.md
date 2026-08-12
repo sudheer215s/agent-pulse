@@ -17,8 +17,8 @@ Machine-specific paths are **not** stored in git. Install renders them for the c
 ## Quick install
 
 ```bash
-git clone <this-repo> claude-warmup
-cd claude-warmup
+git clone https://github.com/sudheer215s/agent-pulse.git
+cd agent-pulse
 ./scripts/install.sh
 
 # Optional: wake Mac from sleep before each slot (needs admin once)

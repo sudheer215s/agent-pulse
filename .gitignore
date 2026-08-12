@@ -1,0 +1,8 @@
+# runtime / local only
+*.log
+.DS_Store
+warmup.lock.d/
+last-status
+last-success
+last-catchup-start
+last-wake-schedule

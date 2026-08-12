@@ -12,4 +12,5 @@ Research for building **agent-pulse** as an **attachable layer** (scheduling / w
 | [../PLAN-B.md](../PLAN-B.md) | Implementation plan (phases B0–B5) |
 
 **Research date:** 2026-08-12  
-**Product:** [agent-pulse](https://github.com/sudheer215s/agent-pulse)
+**Product:** [agent-pulse](https://github.com/sudheer215s/agent-pulse)  
+**Stack lock:** Python 3.11+ (CLI + MCP) · Bash (host adapters) · SKILL.md (Claude attach)

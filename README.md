@@ -7,7 +7,7 @@
 | Doc | Purpose |
 |-----|---------|
 | **[MEMORY.md](./MEMORY.md)** | Project memory for agents / continuity |
-| **[docs/PLAN-B.md](./docs/PLAN-B.md)** | Plan B implementation path (attachable layer) |
+| **[docs/PLAN-B.md](./docs/PLAN-B.md)** | Plan B path (attachable layer; **Python** CLI+MCP) |
 | **[docs/research/](./docs/research/README.md)** | Research: MCP, skills, stack, features |
 | **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** | Current system design |
 | **[docs/PERMISSION-PROMPTS.md](./docs/PERMISSION-PROMPTS.md)** | Why macOS access prompts happened + fix |

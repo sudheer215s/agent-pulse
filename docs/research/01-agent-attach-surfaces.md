@@ -134,7 +134,7 @@ pulse ping [--json]
 pulse install | uninstall
 ```
 
-**v1 recommendation:** CLI is the **core API**; MCP and Skills are adapters.
+**v1 recommendation:** **Python CLI** is the **core API**; MCP (Python) and Skills are adapters. Host runners stay Bash.
 
 ---
 

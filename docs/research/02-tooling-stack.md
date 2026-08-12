@@ -16,86 +16,61 @@ Do **not** rewrite host automation in Node/Python unless necessary. Wrap it.
 
 ---
 
-## Option 1 — Bash core + TypeScript MCP (recommended)
+## Chosen option — Bash host + Python CLI/MCP **(locked for Plan B)**
 
 ### Layout
 
 ```text
-scripts/          # bash: install, schedule-wakes, keepalive job (current)
-src/cli/          # TypeScript: pulse CLI (or keep bash CLI v1)
-src/mcp/          # TypeScript: @modelcontextprotocol/sdk stdio server
-skills/           # SKILL.md packages
+scripts/                 # bash: install-wakes, keepalive runner, plist helpers
+src/agent_pulse/         # Python package
+  cli.py                 # pulse CLI entry
+  mcp_server.py          # stdio MCP server
+  core/                  # jobs, status, call bash runners
+  __main__.py
+pyproject.toml           # package + scripts: pulse, pulse-mcp
+skills/agent-pulse/      # SKILL.md
 ```
 
-### Why TypeScript for MCP
+### Why Python for CLI + MCP
 
-- Official **Tier-1** MCP SDK, largest ecosystem, strong types for tool schemas  
-- Easy packaging: `npx`, npm bin `pulse-mcp`  
-- Same language if later adding a small local HTTP health endpoint  
-- Aligns with many example MCP servers in the wild  
+- Excellent official **MCP Python SDK**  
+- Strong for job policy, tests (`pytest`), packaging (`uv` / `pipx`)  
+- Agents often generate Python; easy to script against  
+- One language for product layer (CLI + MCP + unit tests)  
 
 ### Why keep Bash for host
 
 - Already production-hardened for this Mac use case  
 - launchd wants shell entrypoints  
-- Zero runtime dependency for install/doctor on a clean Mac  
+- Zero extra runtime for low-level wake/install scripts  
 
 ### Tradeoffs
 
 | + | − |
 |---|---|
-| Best MCP DX | Need Node for MCP path |
-| Clear split | Two languages to maintain |
+| One high-level language for agent API | Python 3.11+ required on user machine |
+| Great testing | Still two “tiers” (bash host + python) |
 | Reuse existing scripts | Must keep CLI contract stable |
 
 ---
 
-## Option 2 — Python core + MCP
+## Alternatives considered (not chosen for v1)
 
-### Why consider
+### TypeScript CLI + MCP
 
-- Excellent MCP Python SDK  
-- Strong for later “job runner” logic, tests, packaging (`pipx` / `uv`)  
-- Good for agents that generate Python to call tools  
+- Strong MCP TS SDK / npm story  
+- Rejected for v1: product owner chose **Python first**  
+- Can revisit later for packaging only if needed  
 
-### Tradeoffs
+### Bash only (CLI + skill, no MCP)
 
-| + | − |
-|---|---|
-| One high-level language for core+MCP | Still need bash/plists for launchd |
-| Great testing (pytest) | Python version management on user Macs |
-| | Slightly less “default” for Claude Code users than bash+npm |
+- Fastest spike  
+- Acceptable only as a temporary B1 shim; target is Python CLI  
 
-**Use if:** team prefers Python and wants heavy core logic in one place.
+### Go / Rust rewrite
 
----
-
-## Option 3 — Bash only (CLI + skill, no MCP yet)
-
-### Why
-
-- Fastest path to “agent attach” via skill + Bash  
-- No Node/Python required for v1  
-
-### Tradeoffs
-
-| + | − |
-|---|---|
-| Minimal deps | Weak multi-agent story until MCP |
-| Simple | JSON APIs hand-rolled |
-
-**Acceptable for B1–B2;** add MCP in B3 without blocking skill attach.
-
----
-
-## Option 4 — Full rewrite in Go/Rust
-
-### Why not for now
-
-- Overkill for plist generation + subprocess orchestration  
-- Slower iteration; no strong need for a single static binary yet  
-
-Revisit only if distribution demands a single binary and bash becomes unmaintainable.
+- Overkill for plist + subprocess orchestration  
+- Revisit only if a single static binary becomes a hard requirement
 
 ---
 
@@ -103,7 +78,7 @@ Revisit only if distribution demands a single binary and bash becomes unmaintain
 
 | Topic | Guidance |
 |-------|----------|
-| SDK | TypeScript `@modelcontextprotocol/sdk` **or** Python `mcp` — pick one for v1 |
+| SDK | **Python `mcp`** (official) — locked for v1 |
 | Transport | **stdio** local first |
 | Tool count | **5–8** tools max (context cost) |
 | Descriptions | Write for LLM routing (“Use when agent needs host wake/schedule”) |
@@ -127,17 +102,17 @@ Map 1:1 to CLI subcommands where possible (agents and humans share mental model)
 
 ---
 
-## CLI packaging options
+## CLI packaging options (Python-first)
 
 | Method | Pros | Cons |
 |--------|------|------|
-| Shell installer copies to `~/.agent-pulse` + symlink `~/bin/pulse` | Simple, matches current install.sh | PATH management |
-| npm global `agent-pulse` bin | Familiar for JS users | Node required |
+| `uv tool install` / `pipx install agent-pulse` | Clean Python UX | Python required |
+| `pip install -e .` from clone | Dev-friendly | Not end-user ideal |
+| Shell installer + venv in `~/.agent-pulse` | Controlled deps | More install logic |
 | Homebrew formula | Best Mac UX later | Overhead early |
-| `uv`/`pipx` if Python | Clean Python UX | Python required |
 
-**v1:** installer puts binaries/scripts on PATH via `~/.local/bin` or documented symlink.  
-**v1.1:** optional npm or brew.
+**v1:** `pyproject.toml` entry points `pulse` and `pulse-mcp`; install via `uv`/`pipx` or project `install.sh` creating a venv.  
+**v1.1:** optional Homebrew.
 
 ---
 
@@ -195,15 +170,30 @@ Migrate from `~/.claude-warmup` with `pulse install --migrate`.
 
 ---
 
-## Recommendation summary
+## Decision (locked)
+
+**Plan B v1 stack = Python for CLI + MCP; Bash for host adapters.**
 
 | Component | Build with |
 |-----------|------------|
-| Host adapters | **Bash** (current scripts, cleaned) |
-| CLI | **Bash v1** → optional TS later |
-| MCP server | **TypeScript** + official SDK (stdio) |
+| Host adapters | **Bash** (current scripts: launchd, pmset, keepalive runner) |
+| CLI (`pulse`) | **Python 3.11+** |
+| MCP server | **Python** official `mcp` SDK (stdio) |
 | Agent skill | **SKILL.md** markdown package |
 | Config | **TOML or JSON** in `~/.agent-pulse` |
-| Package manager | Installer script first; brew/npm later |
+| Packaging | `uv` / `pipx` / `pyproject.toml` first; brew later |
+| TypeScript / Rust / Go | **Not for v1** |
+
+### Why Python (product decision)
+
+- One high-level language for CLI + MCP + tests  
+- Fast iteration on job policy and JSON contracts  
+- Strong `mcp` Python SDK  
+- Host OS work stays in battle-tested Bash (no rewrite)  
+
+### Why not TypeScript (for now)
+
+- Still valid for MCP, but team chose Python first  
+- Can add a thin TS client later if needed — not required  
 
 **Do not** pick a heavy agent framework (LangChain, etc.) for the host engine. Frameworks consume MCP; agent-pulse **is** the MCP/server side.

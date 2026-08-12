@@ -4,7 +4,7 @@
 
 | File | Description |
 |------|-------------|
-| [PLAN-B.md](./PLAN-B.md) | Implementation path B0–B5 (agent-attachable layer) |
+| [PLAN-B.md](./PLAN-B.md) | Implementation path B0–B5 (Python CLI+MCP · Bash host) |
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Current system design (keepalive / launchd / wake) |
 | [PERMISSION-PROMPTS.md](./PERMISSION-PROMPTS.md) | TCC prompts: cwd `/` cause and sandbox fix |
 | [article-claude-warmup.md](./article-claude-warmup.md) | Earlier article / notes |

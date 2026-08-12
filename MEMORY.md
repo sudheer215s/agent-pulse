@@ -78,10 +78,22 @@ Details: [docs/PERMISSION-PROMPTS.md](./docs/PERMISSION-PROMPTS.md).
 
 ---
 
+## Stack lock (Plan B)
+
+| Layer | Choice |
+|-------|--------|
+| Host (launchd, pmset, keepalive runner) | Bash |
+| CLI + MCP + job core | **Python 3.11+** |
+| Skill | SKILL.md |
+| Not v1 | TypeScript, Rust, Go |
+
+Details: `docs/research/02-tooling-stack.md`, `docs/PLAN-B.md`.
+
 ## Known follow-ups
 
 - [x] Scrub personal paths from current source (Option A)  
-- [ ] Plan B: production install/doctor UX  
-- [ ] Optional git history rewrite if going public  
+- [x] Public rename to agent-pulse + history scrub  
+- [x] Plan B research + Python stack lock  
+- [ ] B0 contracts then B1 Python CLI  
 - [ ] Duplicate pmset wake rows  
 - [ ] Alert on SKIP already_running for scheduled slots  

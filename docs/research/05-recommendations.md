@@ -18,25 +18,27 @@ Build **agent-pulse** as an **attachable host layer**, not a standalone lifestyl
 
 | Order | Deliverable | Why |
 |-------|-------------|-----|
-| 1 | **CLI + JSON** | Universal agent interface (Bash) |
+| 1 | **Python CLI + JSON** | Universal agent interface |
 | 2 | **Claude Skill** | Behavior attach for main agent |
-| 3 | **MCP stdio server** | Multi-client (Grok, etc.) |
+| 3 | **Python MCP stdio server** | Multi-client (Grok, etc.) |
 | 4 | Generic jobs beyond keepalive | Real “schedule anything” layer |
 
 ---
 
-## Stack
+## Stack **(locked)**
 
 | Piece | Choice |
 |-------|--------|
-| Host automation | Bash (evolve current scripts) |
-| CLI | Bash `pulse` v1 |
-| MCP | TypeScript + official SDK |
+| Host automation | **Bash** (evolve current scripts) |
+| CLI | **Python 3.11+** `pulse` |
+| MCP | **Python** official `mcp` SDK (stdio) |
 | Skill | `SKILL.md` package in repo |
 | Config | TOML/JSON under `~/.agent-pulse` |
 | Job store | JSON files v1 |
+| Packaging | `pyproject.toml` + `uv` / `pipx` |
+| TypeScript / Rust / Go | **Not for v1** |
 
-**Avoid:** rewriting host layer in a framework; large tool menus; cloud-first.
+**Avoid:** rewriting host layer in a framework; large tool menus; cloud-first; second high-level language.
 
 ---
 
@@ -45,12 +47,12 @@ Build **agent-pulse** as an **attachable host layer**, not a standalone lifestyl
 See full plan: [../PLAN-B.md](../PLAN-B.md)
 
 ```text
-B0  Contract freeze (schema + tools)     ← docs only
-B1  CLI + runtime rename + job wrapper   ← code
-B2  Claude Skill attach                  ← code
-B3  MCP server                           ← code
-B4  Generic schedule kinds               ← code
-B5  Multi-agent polish / brew            ← later
+B0  Contract freeze (schema + tools)          ← docs only
+B1  Python CLI + runtime rename + job wrapper ← code
+B2  Claude Skill attach                       ← code
+B3  Python MCP server (stdio)                 ← code
+B4  Generic schedule kinds                    ← code
+B5  Multi-agent polish / brew / uv publish    ← later
 ```
 
 ---

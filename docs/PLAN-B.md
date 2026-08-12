@@ -17,6 +17,18 @@ Agents attach to agent-pulse to:
 
 Humans run `install` / `doctor` once. Day-to-day is agent-driven.
 
+## Stack lock (v1)
+
+| Layer | Technology |
+|-------|------------|
+| Host adapters (launchd, pmset, keepalive runner) | **Bash** |
+| CLI (`pulse`) + job core | **Python 3.11+** |
+| MCP server | **Python** (`mcp` SDK, stdio) |
+| Agent skill | **SKILL.md** |
+| Packaging | `pyproject.toml`, `uv` / `pipx` |
+
+**Not for v1:** TypeScript, Rust, Go. See [research/02-tooling-stack.md](./research/02-tooling-stack.md).
+
 ---
 
 ## Architecture (target)
@@ -54,25 +66,30 @@ Humans run `install` / `doctor` once. Day-to-day is agent-driven.
 
 ---
 
-### B1 — Core CLI + runtime rename
+### B1 — Python CLI + runtime rename
 
 **Path in repo**
 
 | Artifact | Path |
 |----------|------|
-| CLI entry | `scripts/pulse` or `bin/pulse` |
-| Lib | `scripts/lib.sh` |
-| Install | `scripts/install.sh` |
+| Package | `src/agent_pulse/` (Python) |
+| CLI entry | `src/agent_pulse/cli.py` → console script `pulse` |
+| pyproject | `pyproject.toml` |
+| Bash host | `scripts/` (runners, wakes, plist helpers) |
+| Lib (bash) | `scripts/lib.sh` |
+| Install | `scripts/install.sh` + `pipx`/`uv` install of package |
 | Jobs default | `jobs/claude-keepalive.json` (template) |
 | Runtime | `~/.agent-pulse/` (migrate from `~/.claude-warmup`) |
 
 **Deliverables**
 
-- [ ] `pulse status|doctor|ping|install|uninstall` with `--json`  
+- [ ] Python package `agent-pulse` with `pulse status|doctor|ping|install|uninstall` + `--json`  
+- [ ] CLI orchestrates existing bash runners (no full bash rewrite)  
 - [ ] Default job = current Claude keepalive behavior  
 - [ ] Migrate state from `~/.claude-warmup` if present  
 - [ ] Render launchd from templates into `~/.agent-pulse/generated/`  
 - [ ] Keep sandbox workspace for Claude cwd  
+- [ ] `pytest` smoke for status JSON shape  
 
 **Exit:** human or agent can `pulse doctor` and `pulse ping` without knowing old script names.
 
@@ -98,14 +115,15 @@ Humans run `install` / `doctor` once. Day-to-day is agent-driven.
 
 ---
 
-### B3 — MCP server attach
+### B3 — Python MCP server attach
 
 **Path in repo**
 
 | Artifact | Path |
 |----------|------|
-| MCP package | `mcp/` or `src/mcp/` (TypeScript + official SDK) |
-| Bin | `pulse-mcp` (stdio) |
+| MCP module | `src/agent_pulse/mcp_server.py` |
+| SDK | Python official `mcp` |
+| Bin | console script `pulse-mcp` (stdio) |
 | Config example | `docs/examples/mcp-claude.json`, `mcp-grok.json` |
 
 **Tools (stable names)**
@@ -120,7 +138,7 @@ pulse_wake_ensure
 pulse_ping
 ```
 
-Each tool shells to or imports the same core as CLI.
+Each tool calls the **same Python core** as the CLI (not a second implementation).
 
 **Exit:** Grok/Claude MCP client can list tools and call `pulse_status`.
 
@@ -147,9 +165,10 @@ Each tool shells to or imports the same core as CLI.
 
 ### B5 — Distribution polish *(later)*
 
-- Homebrew or npm optional package  
+- Publish to PyPI / `uv tool install agent-pulse`  
+- Optional Homebrew formula  
 - `pulse` manpage / `--help` polish  
-- CI: schema validate + shellcheck + MCP smoke  
+- CI: schema validate + shellcheck + `pytest` + MCP smoke  
 - Optional: rename LaunchAgent labels from `com.claude.warmup.*` → `com.agentpulse.*`
 
 ---
@@ -190,6 +209,6 @@ B2 and B3 both require B1 CLI/core. B2 is thinner; ship B2 before B3 if time-con
 ## Immediate next coding step (after research)
 
 1. Add `docs/contracts/job.schema.json` + `docs/contracts/agent-api.md` (finish B0).  
-2. Start B1: `bin/pulse` wrapping existing scripts with `--json` status/doctor/ping.  
+2. Start B1: scaffold `pyproject.toml` + `src/agent_pulse/` Python CLI wrapping existing bash runners with `--json` status/doctor/ping.  
 
 Do **not** start MCP until CLI contract is stable.

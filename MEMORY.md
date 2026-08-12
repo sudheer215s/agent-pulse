@@ -14,7 +14,9 @@
 |-----|----------|
 | [README.md](./README.md) | Install, layout, schedule |
 | [MEMORY.md](./MEMORY.md) | This file |
-| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | Design |
+| [docs/PLAN-B.md](./docs/PLAN-B.md) | Plan B phases B0–B5 + paths |
+| [docs/research/README.md](./docs/research/README.md) | Research: attach surfaces, stack, features |
+| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | Current design |
 | [docs/PERMISSION-PROMPTS.md](./docs/PERMISSION-PROMPTS.md) | TCC / cwd=`/` fix |
 | [docs/INDEX.md](./docs/INDEX.md) | Doc index |
 
